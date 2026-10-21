@@ -3,7 +3,7 @@ result
 .config/chezmoi/chezmoi.*
 __pycache__/
 .pytest_cache/
-**/.DS_STORE
+**/.[Dd][Ss]_[Ss][Tt][Oo][Rr][Ee]
 # Work-only Espanso snippets must never enter the repo
 dot_config/espanso/match/work-local.yml
 dot_config/espanso/match/packages/

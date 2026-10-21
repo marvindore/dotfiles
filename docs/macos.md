@@ -111,7 +111,7 @@ The daily command is `chezmoi apply`. It deploys changed files only, and runs a 
    chezmoi git -- remote set-url origin git@home:marvindore/dotfiles.git
    ```
 
-11. Log out and log in again. `NSGlobalDomain KeyRepeat` takes effect only after a new login.
+11. Log out and log in again. `NSGlobalDomain KeyRepeat` and `_HIHideMenuBar` take effect only after a new login.
 12. `GuestEnabled` needs sudo. The defaults script skips it when sudo is not cached and prints the command to run by hand. On a first setup the sudo cache from the Homebrew step has usually expired by then, so expect to run it:
 
     ```sh
@@ -273,11 +273,24 @@ The bundle script sets `HOMEBREW_BUNDLE_NO_UPGRADE=1` and `HOMEBREW_NO_AUTO_UPDA
 | `com.apple.dock` | `autohide` | true |
 | `com.apple.dock` | `appswitcher-all-displays` | true |
 | `com.apple.dock` | `persistent-apps` | empty (no pinned apps) |
+| `com.apple.dock` | `showMissionControlGestureEnabled` | true |
 | `NSGlobalDomain` | `KeyRepeat` | 2 |
+| `NSGlobalDomain` | `_HIHideMenuBar` | true |
+| `NSGlobalDomain` | `AppleMenuBarVisibleInFullscreen` | false |
+| `NSGlobalDomain` | `AppleEnableSwipeNavigateWithScrolls` | false (three-finger pages, not two) |
+| `NSGlobalDomain` | `com.apple.keyboard.fnState` | true |
 | `com.apple.WindowManager` | `EnableStandardClickToShowDesktop` | false |
+| `com.apple.AppleMultitouchTrackpad` | `TrackpadThreeFingerHorizSwipeGesture` | 1 |
+| `com.apple.AppleMultitouchTrackpad` | `TrackpadFourFingerHorizSwipeGesture` | 2 |
+| `com.apple.AppleMultitouchTrackpad` | `TrackpadThreeFingerVertSwipeGesture` | 0 |
+| `com.apple.AppleMultitouchTrackpad` | `TrackpadFourFingerVertSwipeGesture` | 2 |
+| `com.apple.driver.AppleBluetoothMultitouch.trackpad` | same four gesture keys | 1, 2, 1, 2 (the Bluetooth domain coerces its vertical three-finger 0 to 1) |
+| `NSGlobalDomain` (current host) | `com.apple.trackpad.*SwipeGesture` | mirrors the built-in trackpad values |
 | `/Library/Preferences/com.apple.loginwindow` | `GuestEnabled` | false (sudo) |
 
 Every write is preceded by a read and happens only when the value differs. The Dock reset acts only when pinned apps exist.
+
+The script comments link to the research for each group: [menu bar](https://apple.stackexchange.com/questions/209877/programmatically-auto-hide-menubar-in-el-capitan), [trackpad defaults](https://jonlabelle.com/snippets/view/shell/mac-os-x-defaults), [gesture values](https://community.jamf.com/general-discussions-2/disabling-more-gestures-in-10-7-5-38302), [more defaults](https://forums.macrumors.com/threads/complete-list-of-known-defaults-write-commands.2361091/), [global defaults](https://eclecticlight.co/2019/08/15/global-defaults-in-macos-mojave/), and [`fnState`](https://macos-defaults.com/keyboard/applekeyboardfnstate.html).
 
 ### Local config keys
 

@@ -54,13 +54,81 @@ restart_dock() {
   return 0
 }
 
+# Trackpad gestures live in three places: the built-in trackpad domain, the
+# Bluetooth (Magic Trackpad) domain, and a per-host mirror in NSGlobalDomain
+# (com.apple.trackpad.<key with lowercase first letter>) that System Settings
+# reads. Write all three so the UI and the driver agree.
+#
+# The Bluetooth domain rejects a value below its minimum and coerces it.
+# activateSettings changes TrackpadThreeFingerVertSwipeGesture 0 to 1 there,
+# while the built-in domain keeps 0. Pass the Bluetooth value as the optional
+# third argument when it differs, so the read-back check stays idempotent.
+# set_trackpad <Trackpad...Gesture key> <int value> [Bluetooth int value]
+TRACKPAD_CHANGED=0
+set_trackpad() {
+  bt_value="${3:-$2}"
+  for d in com.apple.AppleMultitouchTrackpad com.apple.driver.AppleBluetoothMultitouch.trackpad; do
+    expected="$2"
+    [ "$d" = "com.apple.driver.AppleBluetoothMultitouch.trackpad" ] && expected="$bt_value"
+    [ "$(current "$d" "$1")" = "$expected" ] && continue
+    echo "defaults: $d $1 -> $expected"
+    defaults write "$d" "$1" -int "$expected"
+    TRACKPAD_CHANGED=1
+  done
+  k="${1#Trackpad}"
+  host_key="com.apple.trackpad.$(printf %s "$k" | cut -c1 | tr '[:upper:]' '[:lower:]')${k#?}"
+  if [ "$(defaults -currentHost read NSGlobalDomain "$host_key" 2>/dev/null)" != "$2" ]; then
+    echo "defaults: -currentHost NSGlobalDomain $host_key -> $2"
+    defaults -currentHost write NSGlobalDomain "$host_key" -int "$2"
+    TRACKPAD_CHANGED=1
+  fi
+}
+
+# Applies trackpad/keyboard preferences to the running session without logout.
+activate_settings() {
+  [ "$TRACKPAD_CHANGED" = "1" ] || return 0
+  /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u || true
+}
+
 main() {
   set_pref com.apple.dock autohide bool true 1
   set_pref com.apple.dock appswitcher-all-displays bool true 1
   set_pref NSGlobalDomain KeyRepeat int 2 2 # takes effect at next login
   set_pref com.apple.WindowManager EnableStandardClickToShowDesktop bool false 0
+
+  # Control Center > Automatically hide and show the menu bar > Always.
+  # "Always" = hide on desktop (_HIHideMenuBar) AND in full screen
+  # (AppleMenuBarVisibleInFullscreen=false). Takes effect at next login.
+  # Docs: https://apple.stackexchange.com/questions/209877/programmatically-auto-hide-menubar-in-el-capitan
+  set_pref NSGlobalDomain _HIHideMenuBar bool true 1
+  set_pref NSGlobalDomain AppleMenuBarVisibleInFullscreen bool false 0
+
+  # Gesture values: 0 = off, 1 = swipe between pages, 2 = full-screen apps /
+  # Mission Control. Docs:
+  #   https://jonlabelle.com/snippets/view/shell/mac-os-x-defaults
+  #   https://community.jamf.com/general-discussions-2/disabling-more-gestures-in-10-7-5-38302
+  #   https://forums.macrumors.com/threads/complete-list-of-known-defaults-write-commands.2361091/
+  #   https://eclecticlight.co/2019/08/15/global-defaults-in-macos-mojave/
+  # Trackpad > Swipe between pages > Swipe with three fingers. Two-finger
+  # scroll navigation off; true here would mean "two or three fingers".
+  set_trackpad TrackpadThreeFingerHorizSwipeGesture 1
+  set_pref NSGlobalDomain AppleEnableSwipeNavigateWithScrolls bool false 0
+  # Trackpad > Swipe between full-screen applications > Swipe with four fingers.
+  set_trackpad TrackpadFourFingerHorizSwipeGesture 2
+  # Trackpad > Mission Control > Swipe up with four fingers. Three-finger
+  # vertical swipe off (it also moves App Exposé to four fingers). The
+  # Bluetooth domain uses 1 for off; macOS coerces its 0 to 1.
+  set_pref com.apple.dock showMissionControlGestureEnabled bool true 1
+  set_trackpad TrackpadThreeFingerVertSwipeGesture 0 1
+  set_trackpad TrackpadFourFingerVertSwipeGesture 2
+
+  # Keyboard > Function Keys > Use F1, F2, etc. keys as standard function keys.
+  # Docs: https://macos-defaults.com/keyboard/applekeyboardfnstate.html
+  set_pref NSGlobalDomain com.apple.keyboard.fnState bool true 1
+
   clear_dock_apps
   set_guest_disabled
+  activate_settings
   restart_dock
 }
 
