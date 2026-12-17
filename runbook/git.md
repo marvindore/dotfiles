@@ -245,3 +245,10 @@ git rebase HEAD~100 --exec 'git commit --amend --no-edit -S'
 resigning many commits but you want to preserve the merges so the rebase doesn't
 replay the merge commits use:
 git rebase -i HEAD~3 --rebase-merges -S
+
+# How to resolve merge conflicts
+Tools: GitComet (merge tool), 'git mergecheck' (marker check). Both are set up
+by chezmoi
+```sh
+
+```

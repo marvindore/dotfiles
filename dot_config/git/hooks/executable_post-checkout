@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Global post-checkout hook (core.hooksPath = ~/.config/git/hooks).
+# Runs after clone, checkout and worktree add. Links .mine to the private
+# layer in ~/scripts/repos/<org>/<repo> when that folder exists (mine link).
+# It never fails the checkout. Repos with their own core.hooksPath (Husky)
+# do not run this hook: use `mine link` or `mine relink-all` there.
+
+mine="$HOME/scripts/bin/mine"
+[ -x "$mine" ] && "$mine" link --quiet || true
+exit 0

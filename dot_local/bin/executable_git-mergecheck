@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# git-mergecheck: fail when a merge is unfinished or leaves conflict markers.
+# Run as `git mergecheck`, or `git mergecheck --staged` to scan only the index.
+# Matches zdiff3/diff3 markers at line start (<<<<<<<, >>>>>>>, ||||||| ).
+# A bare ======= is ignored: it is valid Markdown and RST
+set -u
+
+readonly PATTERN='^(<{7} |>{7} |\|{7} )'
+
+report_unmerged() {
+  local files
+  files=$(git diff --name-only --diff-filtered=U)
+  [ -z "$files" ] && return 0
+  echo "Unmerged paths (run: git mt):" >&2
+  echo "$files" | sed 's/^/ /' >&2
+  return 1
+}
+
+# Scan the index. With --cached, git grep reads staged content.
+scan_index() {
+  git grep -nIE --cached -e "$PATTERN" 2>/dev/null | sed 's/^/ staged: /'
+}
+
+# Scan tracked files in the working tree
+scan_worktree() {
+  git grep -nIE -e "$PATTERN" 2>/dev/null | sed 's/^/ worktree: /'
+}
+
+main() {
+  git rev-parse --git-dir >/dev/null 2>&1 || { echo "Not a git repository." >&2; return 2; }
+
+  local hits status=0
+  report_unmerged || status=1
+
+  hits=$(scan_index)
+  if [ "${1:-}" != "--staged" ]; then
+    hits+=$'\n'$(scan_worktree)
+  fi
+  hits=$(echo "$hits" | sed '/^$/d' | sort -u)
+
+  if [ -n "$hits" ]; then
+    echo "Conflict markers found:" >&2
+    echo "$hits" >&2
+    status=1
+  fi
+
+  [ "$status" -eq 0 ] && echo "mergecheck: clean."
+  return "$status"
+}
+
+main "$@"

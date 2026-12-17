@@ -27,7 +27,7 @@ $dotfiles = @()
 
 $scoopApps = @(
     'lazygit', 'logseq', 'mingw', 'nvm', 'difftastic',
-    'autohotkey', 'ripgrep', 'nmap', 'fzf', 'bottom'
+    'autohotkey', 'ripgrep', 'nmap', 'fzf', 'bottom', 'jq'
 )
 
 $wingetApps = @(

@@ -56,7 +56,7 @@ The daily command is `chezmoi apply`. It deploys changed files only, and runs a 
 
 4. Answer the prompts while the command runs:
    - Your password, when the Homebrew step starts, unless `sudo -v` is still cached. Homebrew asks again when an install takes longer than the sudo timeout, which is 5 minutes by default.
-   - Your password again when a cask must copy an app into `/Applications` with sudo. On managed Macs this happens for GitButler. If sudo asks "Confirm Operation", answer `Yes`.
+   - Your password again when a cask must copy an app into `/Applications` with sudo. On managed Macs this can happen for some casks. If sudo asks "Confirm Operation", answer `Yes`.
    - Work profile only: type `YES` to accept the Microsoft ODBC driver license for `msodbcsql17`.
    - Home profile only: your password for the Google Drive installer.
 

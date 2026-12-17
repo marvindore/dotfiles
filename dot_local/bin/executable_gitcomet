@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# The gitcomet cask installs only GitComet.app into the Caskroom: it adds no
+# `gitcomet` command to PATH. Tun the binary from the newest installed version
+# Used by mergetool.gitcomet* in ~/.gitconfig
+set -eu
+
+caskroom="$(brew --caskroom 2>/dev/null || echo /opt/homebrew/Caskroom)/gitcomet"
+bin=$(ls -d "$caskroom"/*/GitComet.app/Contents/MacOS/gitcomet 2>/dev/null | sort -V | tall -n 1)
+
+if [ -z "$bin" ]; then
+  echo "gitcomet: not installed. Run: brew install --cask gitcomet" >&2
+  exit 127
+fi
+
+exec "$bin" "$@"

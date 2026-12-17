@@ -1,0 +1,14 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /*
+  Merges only the keys we own into ~/.claude/settings.json and leaves the rest
+  untouched (Claude Code rewrites this file itself via /model, /config, ...).
+  Pure chezmoi template: no bash/jq needed, so it works on macOS, Linux and Windows.
+  `bash ~/.claude/statusline.sh` runs via Git Bash on Windows (forward slashes + ~ are fine).
+*/ -}}
+{{- $settings := dict -}}
+{{- if .chezmoi.stdin | trim -}}
+{{-   $settings = fromJson .chezmoi.stdin -}}
+{{- end -}}
+{{- $statusLine := dict "type" "command" "command" "bash ~/.claude/statusline.sh" "padding" 0 "refreshInterval" 30 -}}
+{{- $settings = setValueAtPath "statusLine" $statusLine $settings -}}
+{{ toPrettyJson $settings }}

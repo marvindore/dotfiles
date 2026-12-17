@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Global pre-commit hook (core.hooksPath = ~/.config/git/hooks).
+# 1. Block commits that stage conflict markers. Skip with `git commit --no-verify`
+# 2. Chain to the ggshield hook when installed, so secret scanning keeps running.
+# Repos with their own core.hooksPath (Husky) do not run this book.
+
+mergecheck="$HOME/.local/bin/git-mergecheck"
+if [ -x "$mergecheck" ]; then
+  "$mergecheck" --staged >/dev/null 2&1 || {
+    echo "pre-commit: conflict markers are staged:" >&2
+    "$mergecheck" --staged >&2
+    exit 1
+  }
+else
+    echo "pre-commit: $mergecheck not found, skipping marker check (run: chezmoi apply)" >&2
+fi
+
+ggshield_hook="$HOME/Library/Application Support/ggshield/git-hooks/pre-commit"
+if [ -x "$ggshield_hook" ]; then
+    exec "$ggshield_hook" "$@"
+fi

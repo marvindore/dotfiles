@@ -13,6 +13,9 @@ alias nvimc='nvim --cmd "cd $(chezmoi source-path)/dot_config/nvim"'
 
 alias ca="chezmoi apply"
 
+# Open the runbook tmux session (was Aerospace alt-r)
+alias runbook='"$HOME/.local/bin/tmux-workspace" r'
+
 # SilverBullet (work profile). The deploy script skips when nothing changed.
 # Image updates at most every 7 days, or when the config repo changes.
 # Force a pull, init, and redeploy now:
@@ -42,6 +45,8 @@ alias gvD="git diff --name-only | xargs nvim"
 alias gvm="nvim '+DiffviewOpen'"
 
 alias lzd="lazydocker"
+
+alias git-clean-branches='git branch | grep -v "^\*" | grep -v "^ main$" | xargs git branch -D'
 
 ### Git helper functions moved from zsh-aliases
 
@@ -153,27 +158,39 @@ gvw() {
   nvim "+DiffviewOpen"
 }
 
-# Check for git conflict markers in working tree
+# Check for unmerged paths and conflict markers (index and working tree).
+# Same as `git mergecheck (~/.local/bin/git-mergecheck).`
 gcheck() {
-  local files
-  files=$(git ls-files -m | xargs grep -l '^<<<<<<<\|^=======\|^>>>>>>>' 2>/dev/null || true)
-  if [ -z "$files" ]; then
-    echo "No files with conflict markers found."
-    return 0
-  fi
-  echo "Files with conflict markers:"
-  echo "$files"
+  git mergecheck "$@"
 }
 
-# Primary merge workflow: open diffview.nvim, which auto-detects conflicted
-# files from the working tree. Resolve by conflict marker: <leader>co/ct/cb
-# per conflict, <leader>cO/cT/cB for the whole file, ]x/[x to navigate.
+# Merge workflow: resolve each conflicted file in GitComet (`git mergetool`)
+# then check for leftover markers. Never stages with `git add .`.
 gmerge() {
+  if ! git ls-files -u | grep -q .; then
+    echo "No conflicted files to resolve."
+    return 0
+  fi 
+  git mergetool || echo "mergetool stopped before all files were resolved."
+  if git mergecheck; then
+    git status -sb
+    echo "Next: git commit"
+    return 0
+  fi
+  echo "Not ready to commit. Fix the items above, then run gmerge again."
+  return 1
+}
+
+# Resolve conflicts in diffview.nvim instead. Stage each file in the file
+# panel with `-`. Resolve by marker: <leader>co/ct/cb per conflict,
+# <leader>cO/cT/cB for the whole file, ]x/[x to navigate.
+gmerge-nvim() {
   if ! git ls-files -u | grep -q .; then
     echo "No conflicted files to resolve."
     return 0
   fi
   nvim -c DiffviewOpen
+  echo "Run: git mergecheck, then git commit"
 }
 
 # File history for a path, defaulting to current directory
@@ -343,10 +360,10 @@ alias rgfz='rg --line-number --no-heading --color=always -i | fzf --ansi'
 
 # Fuzzy-find your own aliases and functions, with descriptions from comments
 # Requires: fzf 0.63+, bat
-# Usage: als [query]   or press Ctrl-x at the prompt to insert a name at the cursor
+# Usage: alist [query]   or press Ctrl-x at the prompt to insert a name at the cursor
 # Ctrl-e opens the chezmoi source file at that line. Run `ca` after you edit.
 # Description: inline comment, else first comment line above, else the alias value
-_als_list() {
+_alist_list() {
   awk '
     function strip(s) { sub(/^[[:space:]]*#+[[:space:]]*/, "", s); gsub(/^-+[[:space:]]*|[[:space:]]*-+$/, "", s); return s }
     FNR == 1                  { cmt = ""; sect = "" }
@@ -377,17 +394,17 @@ _als_list() {
   ' ~/.aliases "${ZDOTDIR:-$HOME/.config/zsh}/zsh-aliases" 2>/dev/null
 }
 
-_als_clip() {
+_alist_clip() {
   local c
   for c in pbcopy wl-copy 'xclip -selection clipboard'; do
     (( $+commands[${c%% *}] )) && { print -r -- "$c"; return }
   done
 }
 
-_als_pick() {
-  local clip=$(_als_clip) copy=()
+_alist_pick() {
+  local clip=$(_alist_clip) copy=()
   [[ -n $clip ]] && copy=(--bind "ctrl-y:execute-silent(printf %s {1} | $clip)")
-  _als_list | fzf --ansi --delimiter '\t' --with-nth 2 --accept-nth 1 \
+  _alist_list | fzf --ansi --delimiter '\t' --with-nth 2 --accept-nth 1 \
     --style full --tiebreak begin --height 60% --tmux center,80% \
     --query "$*" --input-label ' aliases & functions ' \
     --preview 'bat --color=always --style=numbers --highlight-line {4} {3}' \
@@ -398,21 +415,21 @@ _als_pick() {
 }
 
 # Pick an alias or function and put it on the next prompt
-als() {
-  local name=$(_als_pick "$@")
+alist() {
+  local name=$(_alist_pick "$@")
   [[ -n $name ]] && print -z -- "$name "
 }
 
 # Ctrl-x: insert an alias or function name at the cursor (vi insert mode only,
 # because ^X is a prefix key in emacs mode)
 if [[ -n $ZSH_VERSION && -o interactive ]]; then
-  _als_widget() {
-    local name=$(_als_pick)
+  _alist_widget() {
+    local name=$(_alist_pick)
     [[ -n $name ]] && LBUFFER+="$name "
     zle reset-prompt
   }
-  zle -N _als_widget
-  bindkey -M viins '^X' _als_widget
+  zle -N _alist_widget
+  bindkey -M viins '^X' _alist_widget
 fi
 
 ###############################################################################

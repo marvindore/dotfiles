@@ -7,9 +7,9 @@ config-version = 2
 
 # Keep the workspaces that version 1 inferred from keyboard bindings.
 persistent-workspaces = [
-    '1', '2', '3', '4', '5', '6', '7', '8', '9',
+    '0' '1', '2', '3', '4', '5', '6', '7', '8', '9',
     'A', 'B', 'D', 'F', 'I', 'M', 'N', 'O', 'P', 'Q',
-    'S', 'T', 'U', 'V', 'W', 'Y',
+    'R' 'S', 'T', 'U', 'V', 'W', 'Y',
 ]
 
 # You can use it to add commands that run after login to macOS user session.
@@ -139,6 +139,7 @@ automatically-unhide-macos-hidden-apps = false
     alt-equal = 'resize smart +50'
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#workspace
+    alt-0 = 'workspace 0' # miscellaneous: windows without a rule
     alt-1 = 'workspace 1'
     alt-2 = 'workspace 2'
     alt-3 = 'workspace 3'
@@ -165,10 +166,7 @@ automatically-unhide-macos-hidden-apps = false
     alt-o = 'workspace O'
     alt-p = 'workspace P'
     alt-q = ['exec-and-forget open -a Notes', 'workspace Q']
-    alt-r = [
-        "exec-and-forget bash -lc '~/.local/bin/tmux-workspace r'",
-        "workspace T"
-    ]
+    alt-r = ['exec-and-forget open -a Reminders', 'workspace R']
 
     alt-s = 'workspace S'
 
@@ -183,6 +181,7 @@ automatically-unhide-macos-hidden-apps = false
     alt-y = 'workspace Y'
 
     # See: https://nikitabobko.github.io/AeroSpace/commands#move-node-to-workspace
+    alt-shift-0 = 'move-node-to-workspace 0'
     alt-shift-1 = 'move-node-to-workspace 1'
     alt-shift-2 = 'move-node-to-workspace 2'
     alt-shift-3 = 'move-node-to-workspace 3'
@@ -204,6 +203,7 @@ automatically-unhide-macos-hidden-apps = false
     alt-shift-o = 'move-node-to-workspace O'
     alt-shift-p = 'move-node-to-workspace P'
     alt-shift-q = 'move-node-to-workspace Q'
+    alt-shift-r = 'move-node-to-workspace R'
     alt-shift-s = 'move-node-to-workspace S'
     alt-shift-t = 'move-node-to-workspace T'
     alt-shift-u = 'move-node-to-workspace U'
@@ -220,7 +220,9 @@ automatically-unhide-macos-hidden-apps = false
 # See: https://nikitabobko.github.io/AeroSpace/guide#binding-modes
 [mode.service.binding]
     esc = ['reload-config', 'mode main']
-    r = ['flatten-workspace-tree', 'mode main'] # reset layout
+    # Reset window placement: reassign all windows using on-window-detected rules
+    r = ['run-callback --for-every-window on-window-detected', 'mode main']
+    l = ['flatten-workspace-tree', 'mode main'] # reset layout
     # Reassign all known windows using on-window-detected rules
     w = ['run-callback --for-every-window on-window-detected', 'mode main']
     f = ['layout floating tiling', 'mode main'] # Toggle between floating and tiling layout
@@ -302,6 +304,10 @@ if.app-id = 'com.apple.Notes'
 run = 'move-node-to-workspace Q'
 
 [[on-window-detected]]
+if.app-id = 'com.apple.reminders'
+run = 'move-node-to-workspace R'
+
+[[on-window-detected]]
 if.app-id = 'com.usebruno.app'
 run = 'move-node-to-workspace A'
 
@@ -316,3 +322,16 @@ run = 'move-node-to-workspace I'
 [[on-window-detected]]
 if.app-id = 'com.jetbrains.intellij'
 run = 'move-node-to-workspace I'
+
+[[on-window-detected]]
+if.app.id = 'org.jkiss.dbeaver.core.product'
+run = 'move-node-to-workspace D'
+
+[[on-window-detected]]
+if.app-id = 'org.jkiss.dbeaver.core.product'
+run = 'move-node-to-workspace D'
+
+#Catch-all: must stay LAST. Windows without a rule above go to workspace 0
+[[on-window-detected]]
+if = 'true'
+run = 'move-node-to-workspace 0'

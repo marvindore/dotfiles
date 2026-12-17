@@ -1,6 +1,7 @@
 HISTSIZE=1000000
 SAVEHIST=1000000
 export PATH="$HOME/.local/bin":$PATH
+export PATH="$HOME/scripts/bin":$PATH # global commands (mine, jm, bta-debug, ...)
 export MANWIDTH=999
 export PATH=$HOME/.cargo/bin:$PATH
 
