@@ -1,6 +1,8 @@
 {{- if and (eq .profile "work") (ne .chezmoi.os "windows") -}}
 #!/bin/bash
 # Work profile only. Home uses the homelab SilverBullet (Portainer).
+# SilverBullet 3.x: the server data root (spaces.json, users.json) is $DATA_PATH, apart from
+# the notes in $SPACE_PATH. The init container seeds the root in local mode: no accounts.
 # Runs on every `chezmoi apply`. It always syncs the public config repo and writes
 # deploy/.env. It pulls images, re-syncs Library/Local, and runs `up -d` only when
 # something changed: the repo commit (SHA, so force pushes count), the .env content,
@@ -16,6 +18,7 @@ CERT_DIR="$HOME/docker/silverbullet"
 CA_BUNDLE="$CERT_DIR/ca-certificates.pem"
 SPACE_PATH="{{ .silverbulletSpacePath }}"
 STUDY_PATH="$HOME/study"
+DATA_PATH="$CERT_DIR/data"
 BIND="127.0.0.1:3010"
 PROJECT="silverbullet"
 STATE_FILE="${SB_STATE_FILE:-$CERT_DIR/.deploy-state}"
@@ -87,6 +90,7 @@ require_study_repo() {
 write_env() {
     cat > "$DEPLOY_DIR/.env" << ENVFILE
 SPACE_PATH="$SPACE_PATH"
+DATA_PATH="$DATA_PATH"
 STUDY_PATH="$STUDY_PATH"
 CA_BUNDLE="$CA_BUNDLE"
 BIND="$BIND"
@@ -174,7 +178,7 @@ main() {
     ensure_docker_running
 
     require_study_repo
-    mkdir -p "$SPACE_PATH"
+    mkdir -p "$SPACE_PATH" "$DATA_PATH"
     retire_legacy_stack
     sync_repo
     export_certificates
