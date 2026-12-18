@@ -9,7 +9,7 @@ readonly PATTERN='^(<{7} |>{7} |\|{7} )'
 
 report_unmerged() {
   local files
-  files=$(git diff --name-only --diff-filtered=U)
+  files=$(git diff --name-only --diff-filter=U)
   [ -z "$files" ] && return 0
   echo "Unmerged paths (run: git mt):" >&2
   echo "$files" | sed 's/^/ /' >&2
